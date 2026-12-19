@@ -63,3 +63,28 @@ resource "github_repository_ruleset" "delivery_stable" {
     }
   }
 }
+
+# The cluster runs what this branch says. Only the promoter writes to it directly, so a rollback by
+# a person goes through a pull request.
+resource "github_repository_ruleset" "gitops_main" {
+  repository  = github_repository.platform["gitops"].name
+  name        = "main"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["refs/heads/main"]
+      exclude = []
+    }
+  }
+  bypass_actors {
+    actor_id    = 6298382 # the App ID of poc-myci-promoter
+    actor_type  = "Integration"
+    bypass_mode = "always"
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    pull_request { required_approving_review_count = 0 } # 1 once there is a second member
+  }
+}
