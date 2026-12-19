@@ -20,7 +20,7 @@ resource "github_repository_environment" "protected" {
   repository          = data.github_repository.app[each.value.app].name
   environment         = each.value.environment
   prevent_self_review = false # the platform checks this itself, and is tested on it
-  can_admins_bypass   = true
+  can_admins_bypass   = false
   reviewers { users = [for login in each.value.approvers : data.github_user.approver[login].id] }
 }
 
