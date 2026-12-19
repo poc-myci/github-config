@@ -1,7 +1,12 @@
 # Created by the delivery platform. Changing it gives no new powers: see poc-myci/delivery.
 name: delivery
-on: { push: { branches: [main] } }
+on:
+  push: { branches: [main, "release/**"] }
+  workflow_dispatch: # releases any branch to dev or staging. Prod accepts only main and release branches
+    inputs:
+      until: { description: The last environment, type: choice, options: [dev, staging, prod], default: dev }
 permissions: { actions: read, attestations: write, contents: read, id-token: write, packages: write, pull-requests: read }
 jobs:
   release:
     uses: poc-myci/delivery/.github/workflows/release.yml@stable
+    with: { until: "${{ inputs.until || 'prod' }}" }
