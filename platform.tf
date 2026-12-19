@@ -7,6 +7,7 @@ locals {
   platform = {
     delivery      = "Proof of concept: a governed delivery platform on GitHub Actions"
     gitops        = "Proof of concept: what should run in each environment"
+    clusters      = "Proof of concept: what a cluster admits, and how it runs apps"
     github-config = "Proof of concept: the GitHub setup of the delivery platform, in Terraform"
   }
 }
@@ -72,6 +73,32 @@ resource "github_repository_ruleset" "delivery_main" {
       }
       required_check {
         context        = "self-test / passed"
+        integration_id = local.github_actions
+      }
+    }
+  }
+}
+
+# It decides what a cluster admits, so it is reviewed apart from the workflows that sign releases.
+resource "github_repository_ruleset" "clusters_main" {
+  repository  = github_repository.platform["clusters"].name
+  name        = "main"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = local.protected_branches
+      exclude = []
+    }
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    pull_request { required_approving_review_count = 0 } # 1 once there is a second member
+    required_status_checks {
+      do_not_enforce_on_create = true # a new release branch starts at a commit that was checked before
+      required_check {
+        context        = "admission"
         integration_id = local.github_actions
       }
     }
