@@ -58,13 +58,16 @@ resource "github_repository_ruleset" "app_main" {
   enforcement = "active"
   conditions {
     ref_name {
-      include = ["refs/heads/main"]
+      include = local.protected_branches
       exclude = []
     }
   }
   rules {
+    deletion         = true
+    non_fast_forward = true
     pull_request { required_approving_review_count = 0 } # 1 once there is a second member
     required_status_checks {
+      do_not_enforce_on_create = true # a new release branch starts at a commit that was checked before
       required_check {
         context        = "verify / passed"
         integration_id = local.github_actions
