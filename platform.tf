@@ -34,6 +34,17 @@ resource "github_repository_ruleset" "delivery_main" {
   rules {
     deletion         = true
     non_fast_forward = true
+    pull_request { required_approving_review_count = 0 } # 1 once there is a second member
+    required_status_checks {
+      required_check {
+        context        = "unit"
+        integration_id = local.github_actions
+      }
+      required_check {
+        context        = "self-test / passed"
+        integration_id = local.github_actions
+      }
+    }
   }
 }
 
