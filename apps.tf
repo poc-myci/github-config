@@ -24,8 +24,34 @@ resource "github_repository_environment" "protected" {
   reviewers { users = [for login in each.value.approvers : data.github_user.approver[login].id] }
 }
 
+# Workflow files are created once. Later changes go through pull requests in the app repo.
+resource "github_repository_file" "verify" {
+  for_each       = local.apps
+  repository     = data.github_repository.app[each.key].name
+  branch         = "main"
+  file           = ".github/workflows/verify.yml"
+  content        = file("${path.module}/app-workflows/verify.yml")
+  commit_message = "Add the platform's workflow verify"
+  depends_on     = [github_repository_environment.protected]
+  lifecycle { ignore_changes = [content, commit_message, commit_author, commit_email] }
+}
+
+# Creating this file starts the first release, so it comes last. Without the environments, GitHub
+# would make them itself, with no reviewers.
+resource "github_repository_file" "delivery" {
+  for_each       = local.apps
+  repository     = data.github_repository.app[each.key].name
+  branch         = "main"
+  file           = ".github/workflows/delivery.yml"
+  content        = file("${path.module}/app-workflows/delivery.yml")
+  commit_message = "Add the platform's workflow delivery"
+  depends_on     = [github_repository_file.verify]
+  lifecycle { ignore_changes = [content, commit_message, commit_author, commit_email] }
+}
+
 resource "github_repository_ruleset" "app_main" {
   for_each    = local.apps
+  depends_on  = [github_repository_file.delivery] # the rule blocks direct pushes, Terraform's included
   repository  = data.github_repository.app[each.key].name
   name        = "main"
   target      = "branch"

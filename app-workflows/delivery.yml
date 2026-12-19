@@ -1,0 +1,7 @@
+# Created by the delivery platform. Changing it gives no new powers: see poc-myci/delivery.
+name: delivery
+on: { push: { branches: [main] } }
+permissions: { actions: read, attestations: write, contents: read, id-token: write, packages: write, pull-requests: read }
+jobs:
+  release:
+    uses: poc-myci/delivery/.github/workflows/release.yml@stable
