@@ -1,6 +1,9 @@
 locals {
   github_actions = 15368 # the App ID of GitHub Actions, so that no other app can report a required check
 
+  # In every repo that Terraform manages. A release branch can reach prod, so it has the rules of main.
+  protected_branches = ["refs/heads/main", "refs/heads/release/**/*"]
+
   platform = {
     delivery      = "Proof of concept: a governed delivery platform on GitHub Actions"
     gitops        = "Proof of concept: what should run in each environment"
@@ -28,7 +31,7 @@ resource "github_repository_ruleset" "github_config_main" {
   enforcement = "active"
   conditions {
     ref_name {
-      include = ["refs/heads/main"]
+      include = local.protected_branches
       exclude = []
     }
   }
@@ -37,6 +40,7 @@ resource "github_repository_ruleset" "github_config_main" {
     non_fast_forward = true
     pull_request { required_approving_review_count = 0 } # 1 once there is a second member
     required_status_checks {
+      do_not_enforce_on_create = true # a new release branch starts at a commit that was checked before
       required_check {
         context        = "check"
         integration_id = local.github_actions
@@ -52,7 +56,7 @@ resource "github_repository_ruleset" "delivery_main" {
   enforcement = "active"
   conditions {
     ref_name {
-      include = ["refs/heads/main"]
+      include = local.protected_branches
       exclude = []
     }
   }
@@ -61,6 +65,7 @@ resource "github_repository_ruleset" "delivery_main" {
     non_fast_forward = true
     pull_request { required_approving_review_count = 0 } # 1 once there is a second member
     required_status_checks {
+      do_not_enforce_on_create = true # a new release branch starts at a commit that was checked before
       required_check {
         context        = "unit"
         integration_id = local.github_actions
@@ -109,7 +114,7 @@ resource "github_repository_ruleset" "gitops_main" {
   enforcement = "active"
   conditions {
     ref_name {
-      include = ["refs/heads/main"]
+      include = local.protected_branches
       exclude = []
     }
   }
