@@ -1,0 +1,65 @@
+locals {
+  github_actions = 15368 # the App ID of GitHub Actions, so that no other app can report a required check
+
+  platform = {
+    delivery      = "Proof of concept: a governed delivery platform on GitHub Actions"
+    gitops        = "Proof of concept: what should run in each environment"
+    github-config = "Proof of concept: the GitHub setup of the delivery platform, in Terraform"
+  }
+}
+
+resource "github_repository" "platform" {
+  for_each           = local.platform
+  name               = each.key
+  description        = each.value
+  visibility         = "public" # a free organization has no rulesets for private repos
+  has_issues         = true
+  has_projects       = true
+  has_wiki           = true
+  archive_on_destroy = true
+  lifecycle { prevent_destroy = true }
+}
+
+resource "github_repository_ruleset" "delivery_main" {
+  repository  = github_repository.platform["delivery"].name
+  name        = "main"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["refs/heads/main"]
+      exclude = []
+    }
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+  }
+}
+
+# App repos run the workflows on this branch.
+resource "github_repository_ruleset" "delivery_stable" {
+  repository  = github_repository.platform["delivery"].name
+  name        = "stable"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["refs/heads/stable"]
+      exclude = []
+    }
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    required_status_checks {
+      dynamic "required_check" {
+        for_each = ["unit", "self-test / passed"]
+        content {
+          context        = required_check.value
+          integration_id = local.github_actions
+        }
+      }
+    }
+  }
+}
