@@ -20,6 +20,31 @@ resource "github_repository" "platform" {
   lifecycle { prevent_destroy = true }
 }
 
+# Whoever controls this repo can remove every safeguard.
+resource "github_repository_ruleset" "github_config_main" {
+  repository  = github_repository.platform["github-config"].name
+  name        = "main"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["refs/heads/main"]
+      exclude = []
+    }
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    pull_request { required_approving_review_count = 0 } # 1 once there is a second member
+    required_status_checks {
+      required_check {
+        context        = "check"
+        integration_id = local.github_actions
+      }
+    }
+  }
+}
+
 resource "github_repository_ruleset" "delivery_main" {
   repository  = github_repository.platform["delivery"].name
   name        = "main"
