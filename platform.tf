@@ -9,7 +9,12 @@ locals {
     gitops        = "Proof of concept: what should run in each environment"
     clusters      = "Proof of concept: what a cluster admits, and how it runs apps"
     github-config = "Proof of concept: the GitHub setup of the delivery platform, in Terraform"
+
+    app-template      = "Proof of concept: start a new app for the delivery platform from here"
+    terraform-modules = "Proof of concept: the infrastructure that an app may ask for, as Terraform modules"
   }
+  # Nothing checks these two yet, so their rule for main asks only for a pull request.
+  unchecked = toset(["app-template", "terraform-modules"])
 }
 
 resource "github_repository" "platform" {
@@ -21,6 +26,8 @@ resource "github_repository" "platform" {
   has_projects       = true
   has_wiki           = true
   archive_on_destroy = true
+  is_template        = each.key == "app-template"
+  auto_init          = contains(local.unchecked, each.key) ? true : null # the rule for main needs a first commit
   lifecycle { prevent_destroy = true }
 }
 
@@ -76,6 +83,43 @@ resource "github_repository_ruleset" "delivery_main" {
         integration_id = local.github_actions
       }
     }
+  }
+}
+
+resource "github_repository_ruleset" "unchecked_main" {
+  for_each    = local.unchecked
+  repository  = github_repository.platform[each.key].name
+  name        = "main"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = local.protected_branches
+      exclude = []
+    }
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    pull_request { required_approving_review_count = 0 } # 1 once there is a second member
+  }
+}
+
+# Apps name a module by its version, and an approver has seen what that version does. So a tag must never move.
+resource "github_repository_ruleset" "module_versions" {
+  repository  = github_repository.platform["terraform-modules"].name
+  name        = "versions"
+  target      = "tag"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["~ALL"]
+      exclude = []
+    }
+  }
+  rules {
+    deletion = true
+    update   = true
   }
 }
 
