@@ -8,13 +8,26 @@ Whoever controls this repo can remove every safeguard of the platform. It is pub
 
 ## Apply a change
 
-For now, by hand after the pull request is merged. The state is a local file outside the repo:
+For now, by hand after the pull request is merged. You need a token for GitHub, and credentials for an administrator of the AWS account `poc-myci`, which holds the state:
 
 ```sh
-terraform init -backend-config="path=$HOME/.local/state/poc-myci/github-config.tfstate"
 export GITHUB_TOKEN=$(gh auth token)
+export AWS_PROFILE=poc-myci # or whatever you call it. Another account is refused
+terraform init
 terraform plan -out=change.tfplan # read it before applying
 terraform apply change.tfplan
+```
+
+Both states are in one S3 bucket, with a lock and with every earlier version. `aws/state.tf` makes the bucket.
+
+## Change the README of `gitops`
+
+Only the GitHub App `poc-myci-promoter` may change `main` there. For anything else, open it for a moment:
+
+```sh
+terraform apply -var open_gitops=true
+# merge the pull request in gitops
+terraform apply # closes it again
 ```
 
 ## The signing key in AWS
@@ -23,10 +36,26 @@ terraform apply change.tfplan
 
 ```sh
 cd aws
-terraform init -backend-config="path=$HOME/.local/state/poc-myci/aws.tfstate"
+terraform init
 terraform plan -out=change.tfplan # read it before applying
 terraform apply change.tfplan
 ./import-key.sh "$(terraform output -raw key_id)" ~/Downloads/poc-myci-promoter.pem # once, with a new key of the App
 ```
 
 Delete the file after the import. KMS cannot give the key back. For a new key, make a new key in KMS too, because AWS does not let another key take the place of an imported one.
+
+## Alerts
+
+`aws/alerts.tf` sends an alert when:
+
+- something other than the role of `release.yml` uses the signing key, or tries to
+- somebody changes IAM, KMS or CloudTrail in the account. `terraform apply` in `aws/` can cause this too
+- the account costs more than 5 dollars in a month, or is on its way to more than 10
+
+The first two arrive some ten minutes later. The repo is public, so it does not say who gets them. Subscribe by hand, and confirm the email:
+
+```sh
+aws sns subscribe --region eu-west-2 --topic-arn "$(terraform -chdir=aws output -raw alerts_topic)" --protocol email --notification-endpoint YOU@EXAMPLE.COM
+```
+
+`aws/check-signatures.sh` goes further. It checks that each signature of the last day belongs to a release that ran at that moment.
