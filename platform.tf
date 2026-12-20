@@ -132,8 +132,13 @@ resource "github_repository_ruleset" "delivery_stable" {
   }
 }
 
-# The cluster runs what this branch says. Only the promoter writes to it directly, so a rollback by
-# a person goes through a pull request.
+variable "open_gitops" {
+  description = "Lets a person merge a pull request in gitops. Only for a short time, to change its README."
+  type        = bool
+  default     = false
+}
+
+# The cluster runs what this branch says, so only the promoter may change it. Not even a merged pull request may.
 resource "github_repository_ruleset" "gitops_main" {
   repository  = github_repository.platform["gitops"].name
   name        = "main"
@@ -153,6 +158,7 @@ resource "github_repository_ruleset" "gitops_main" {
   rules {
     deletion         = true
     non_fast_forward = true
+    update           = !var.open_gitops
     pull_request { required_approving_review_count = 0 } # 1 once there is a second member
   }
 }

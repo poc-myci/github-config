@@ -6,7 +6,14 @@ terraform {
       version = "~> 6.13"
     }
   }
-  backend "local" {} # its path is given to init, because the state stays outside this repo
+  backend "s3" {
+    bucket              = "poc-myci-terraform-state-035262716141"
+    key                 = "github-config.tfstate"
+    region              = "eu-west-2"
+    allowed_account_ids = ["035262716141"]
+    encrypt             = true
+    use_lockfile        = true
+  }
 }
 
 provider "github" {
