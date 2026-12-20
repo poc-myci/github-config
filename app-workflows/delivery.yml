@@ -2,10 +2,10 @@
 name: delivery
 on:
   push: { branches: [main, 'release/**'] }
-  workflow_dispatch: # only an approver of the app. The platform checks who it is and what they chose
+  workflow_dispatch: # anybody can release a branch to dev or staging. The rest is for approvers, which the platform checks
     inputs:
-      action: { description: What to do, type: choice, options: [roll back, allow releases again], required: true }
-      environment: { description: Where, type: choice, options: [prod, staging], required: true }
+      action: { description: What to do, type: choice, options: [release this branch, roll back, allow releases again], required: true }
+      environment: { description: "Where, and for a branch where it stops", type: choice, options: [dev, staging, prod], required: true }
       commit: { description: "To roll back: the release to go back to, or empty for the last one that worked. To allow releases: the fix", type: string }
 permissions: { actions: read, attestations: write, contents: read, id-token: write, packages: write, pull-requests: read }
 jobs:
