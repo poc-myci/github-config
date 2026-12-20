@@ -1,12 +1,12 @@
 # Created by the delivery platform. Changing it gives no new powers: see poc-myci/delivery.
 name: delivery
 on:
-  push: { branches: [main] }
+  push: { branches: [main, 'release/**'] }
   workflow_dispatch: # only an approver of the app. The platform checks who it is and what they chose
     inputs:
       action: { description: What to do, type: choice, options: [roll back, allow releases again], required: true }
       environment: { description: Where, type: choice, options: [prod, staging], required: true }
-      commit: { description: "The release to go back to. Empty for the last one that worked", type: string }
+      commit: { description: "To roll back: the release to go back to, or empty for the last one that worked. To allow releases: the fix", type: string }
 permissions: { actions: read, attestations: write, contents: read, id-token: write, packages: write, pull-requests: read }
 jobs:
   release:
