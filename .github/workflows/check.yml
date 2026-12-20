@@ -18,3 +18,5 @@ jobs:
       - run: terraform fmt -check -diff -recursive
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
+      - run: terraform -chdir=aws init -backend=false -input=false -lockfile=readonly
+      - run: terraform -chdir=aws validate
